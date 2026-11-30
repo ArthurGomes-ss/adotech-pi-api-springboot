@@ -3,6 +3,7 @@ import br.com.adotech.pi_api_springboot.database.model.SolicitacaoResgateEntity;
 import br.com.adotech.pi_api_springboot.dto.SolicitacaoResgateDto;
 import br.com.adotech.pi_api_springboot.exception.NotFoundException;
 import br.com.adotech.pi_api_springboot.service.SolicitacaoResgateService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -10,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/v1/pets")
+@RequestMapping("/v1/solicitacoes-resgate")
 @RequiredArgsConstructor
 public class SolicitacaoResgateController {
 
@@ -23,22 +24,22 @@ public class SolicitacaoResgateController {
             return solicitacaoResgateService.findAll();
         }
 
-        @PostMapping
-        @ResponseStatus(HttpStatus.CREATED)
-        public SolicitacaoResgateEntity createResgate(@RequestBody SolicitacaoResgateDto dto) {
-            return solicitacaoResgateService.createResgate(dto);
+        @GetMapping("/{id}")
+        @ResponseStatus(HttpStatus.OK)
+        public SolicitacaoResgateEntity findById(@PathVariable Integer id) throws NotFoundException {
+            return solicitacaoResgateService.findById(id);
         }
 
-        @PutMapping("/{id}")
-        @ResponseStatus(HttpStatus.OK)
-        public SolicitacaoResgateEntity updateResgate(@PathVariable Integer id, @RequestBody SolicitacaoResgateDto dto) throws NotFoundException {
-            return solicitacaoResgateService.atualizarResgate(dto, id);
+        @PostMapping
+        @ResponseStatus(HttpStatus.CREATED)
+        public SolicitacaoResgateEntity createSolicitacao(@Valid @RequestBody SolicitacaoResgateDto dto)throws NotFoundException {
+            return solicitacaoResgateService.createSolicitacao(dto);
         }
 
         @DeleteMapping("/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        public void deleteResgate(@PathVariable Integer id) {
-            solicitacaoResgateService.removerResgate(id);
+        public void deleteSolicitacao(@PathVariable Integer id) throws NotFoundException {
+            solicitacaoResgateService.removerSolicitacao(id);
         }
     }
 

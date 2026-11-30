@@ -1,84 +1,73 @@
 package br.com.adotech.pi_api_springboot.service;
 
 import br.com.adotech.pi_api_springboot.database.model.PetEntity;
+import br.com.adotech.pi_api_springboot.database.repository.PetRepository;
 import br.com.adotech.pi_api_springboot.dto.PetDto;
 import br.com.adotech.pi_api_springboot.exception.NotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.ArrayList;
 import java.util.List;
 @Service
-
+@RequiredArgsConstructor
 public class PetService {
 
+    // Transações acionadas via @Transactional
+    private final PetRepository petRepository;
 
-        private static final List<PetEntity> PETS = new ArrayList<>();
-
-        static {
-            PETS.add(PetEntity.builder()
-                    .id(1)
-                    .nome("Thor")
-                    .especie("CACHORRO")
-                    .porte("GRANDE")
-                    .idadeAproximada("2 anos")
-                    .descricao("Vira-lata brincalhão e vacinado")
-                    .fotoUrl("[suspicious link removed]")
-                    .status("DISPONÍVEL")
-                    .build());
-
-            PETS.add(PetEntity.builder()
-                    .id(2)
-                    .nome("Mimi")
-                    .especie("GATO")
-                    .porte("PEQUENO")
-                    .idadeAproximada("1 ano")
-                    .descricao("Gatinha dócil e castrada")
-                    .fotoUrl("[suspicious link removed]")
-                    .status("DISPONÍVEL")
-                    .build());
-        }
-
-        public List<PetEntity> findAll(){
-            return new ArrayList<>(PETS);
-        }
-
-        public PetEntity createUsuario(PetDto petDto){
-            Integer identificador = PETS.stream()
-                    .mapToInt(PetEntity::getId)
-                    .max()
-                    .orElse(0) + 1;
-
-            PetEntity novoPet = PetEntity.builder()
-                    .id(identificador)
-                    .nome(petDto.getNome())
-                    .especie(petDto.getEspecie())
-                    .porte(petDto.getPorte())
-                    .idadeAproximada(petDto.getIdadeAproximada())
-                    .descricao(petDto.getDescricao())
-                    .fotoUrl(petDto.getFotoUrl())
-                    .status(petDto.getStatus())
-                    .build();
-
-           PETS.add(novoPet);
-            return novoPet;
-        }
-
-        public PetEntity atualizarPet(PetDto petDto, Integer id) throws NotFoundException {
-            PetEntity petEncontrado = PETS.stream()
-                    .filter(u -> u.getId().equals(id))
-                    .findFirst()
-                    .orElseThrow(() -> new NotFoundException("Usuário não encontrado com o ID: " + id));
-            petEncontrado.setNome(petDto.getNome());
-            petEncontrado.setEspecie(petDto.getEspecie());
-            petEncontrado.setPorte(petDto.getPorte());
-            petEncontrado.setIdadeAproximada(petDto.getIdadeAproximada());
-            petEncontrado.setFotoUrl(petDto.getFotoUrl());
-            petEncontrado.setStatus(petDto.getStatus());
-
-            return petEncontrado;
-        }
-
-        public void removerUsuario(Integer id) {
-            PETS.removeIf(u -> u.getId().equals(id));
-        }
-
+    // Buscar todos os pets no MySQL
+    @Transactional(readOnly = true)
+    public List<PetEntity> findAll() {
+        return petRepository.findAll();
     }
+
+    // Buscar pet por ID no MySql
+    @Transactional(readOnly = true)
+    public PetEntity findById(Integer id) throws NotFoundException {
+        return petRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Pet não é encontrado com o ID: " + id));
+    }
+
+    // Salvar um novo pet no MySQL
+    @Transactional(rollbackFor = Exception.class)
+    public PetEntity createPet(PetDto dto) {
+        PetEntity novoPet = PetEntity.builder()
+                .nome(dto.getNome())
+                .especie(dto.getEspecie())
+                .porte(dto.getPorte())
+                .idadeAproximada(dto.getIdadeAproximada())
+                .descricao(dto.getDescricao())
+                .fotoUrl(dto.getFotoUrl())
+                .status(dto.getStatus() != null ? dto.getStatus() : "DISPONÍVEL")
+                .build();
+
+        return petRepository.save(novoPet);
+    }
+
+    // Atualizar os dados de um pet existente no MySQL
+    @Transactional(rollbackFor = Exception.class)
+    public PetEntity atualizarPet(PetDto dto, Integer id) throws NotFoundException {
+        PetEntity petExistente = findById(id);
+
+        petExistente.setNome(dto.getNome());
+        petExistente.setEspecie(dto.getEspecie());
+        petExistente.setPorte(dto.getPorte());
+        petExistente.setIdadeAproximada(dto.getIdadeAproximada());
+        petExistente.setDescricao(dto.getDescricao());
+        petExistente.setFotoUrl(dto.getFotoUrl());
+        petExistente.setStatus(dto.getStatus());
+
+        return petRepository.save(petExistente);
+    }
+
+    // Deletar um pet do MySQL
+    @Transactional(rollbackFor = Exception.class)
+    public void removerPet(Integer id) throws NotFoundException {
+        PetEntity petExistente = findById(id);
+        petRepository.delete(petExistente);
+    }
+}
+
+

@@ -1,9 +1,11 @@
 package br.com.adotech.pi_api_springboot.controller;
 
 import br.com.adotech.pi_api_springboot.database.model.PetEntity;
+import br.com.adotech.pi_api_springboot.database.model.UsuarioEntity;
 import br.com.adotech.pi_api_springboot.dto.PetDto;
 import br.com.adotech.pi_api_springboot.exception.NotFoundException;
 import br.com.adotech.pi_api_springboot.service.PetService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +16,6 @@ import java.util.List;
 @RequestMapping("/v1/pets")
 @RequiredArgsConstructor
 
-
 public class PetController {
 
         private final PetService petService;
@@ -24,21 +25,27 @@ public class PetController {
             return petService.findAll();
         }
 
+        @GetMapping("/{id}")
+        @ResponseStatus(HttpStatus.OK)
+        public PetEntity findBYId(@PathVariable Integer id) throws NotFoundException {
+                return petService.findById(id);
+        }
+
         @PostMapping
         @ResponseStatus(HttpStatus.CREATED)
-        public PetEntity createPet(@RequestBody PetDto petDto) {
-            return petService.createUsuario(petDto);
+        public PetEntity createPet(@Valid @RequestBody PetDto dto) {
+            return petService.createPet(dto);
         }
 
         @PutMapping("/{id}")
         @ResponseStatus(HttpStatus.OK)
-        public PetEntity updateUsuario(@PathVariable Integer id, @RequestBody PetDto petDto) throws NotFoundException {
-            return petService.atualizarPet(petDto, id);
+        public PetEntity updateUsuario(@PathVariable Integer id, @Valid @RequestBody PetDto dto) throws NotFoundException {
+            return petService.atualizarPet(dto, id);
         }
 
         @DeleteMapping("/{id}")
         @ResponseStatus(HttpStatus.NO_CONTENT)
-        public void deletePet(@PathVariable Integer id) {
-            petService.removerUsuario(id);
+        public void removerPet(@PathVariable Integer id) throws NotFoundException {
+            petService.removerPet(id);
         }
 }
