@@ -6,6 +6,7 @@ import br.com.adotech.pi_api_springboot.service.SolicitacaoResgateService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,9 +32,22 @@ public class SolicitacaoResgateController {
         }
 
         @PostMapping
-        @ResponseStatus(HttpStatus.CREATED)
-        public SolicitacaoResgateEntity createSolicitacao(@Valid @RequestBody SolicitacaoResgateDto dto)throws NotFoundException {
-            return solicitacaoResgateService.createSolicitacao(dto);
+        public ResponseEntity<SolicitacaoResgateDto> createSolicitacao(@RequestBody SolicitacaoResgateDto dto){
+            SolicitacaoResgateDto criada = solicitacaoResgateService.createSolicitacao(dto);
+            return ResponseEntity.status(HttpStatus.CREATED).body(criada);
+        }
+
+        @PutMapping("/{id}")
+        public ResponseEntity<SolicitacaoResgateDto> concluirResgate(
+           @PathVariable Integer id,
+           @RequestParam(required = false) String nomeAnimal,
+           @RequestParam String especie,
+           @RequestParam String porte,
+           @RequestParam String idadeAproximada) {
+
+            SolicitacaoResgateDto concluida = solicitacaoResgateService.concluirResgateECriarPet(
+                    id, nomeAnimal, especie, porte, idadeAproximada);
+            return ResponseEntity.ok(concluida);
         }
 
         @DeleteMapping("/{id}")

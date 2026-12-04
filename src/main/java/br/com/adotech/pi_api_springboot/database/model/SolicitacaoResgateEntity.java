@@ -31,6 +31,9 @@ public class SolicitacaoResgateEntity {
     @Column(columnDefinition = "TEXT")
     private String descricao;
 
+    @Column(name = "foto_url", length = 100)
+    private String fotoUrl;
+
     @Column(nullable = false, length = 30)
     private String status;
 }

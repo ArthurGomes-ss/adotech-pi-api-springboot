@@ -1,13 +1,18 @@
 package br.com.adotech.pi_api_springboot.service;
 
+import br.com.adotech.pi_api_springboot.database.model.PetEntity;
+import br.com.adotech.pi_api_springboot.database.model.SolicitacaoAdocaoEntity;
 import br.com.adotech.pi_api_springboot.database.model.SolicitacaoResgateEntity;
 import br.com.adotech.pi_api_springboot.database.model.UsuarioEntity;
+import br.com.adotech.pi_api_springboot.database.repository.PetRepository;
 import br.com.adotech.pi_api_springboot.database.repository.SolicitacaoResgateRepository;
 import br.com.adotech.pi_api_springboot.database.repository.UsuarioRepository;
+import br.com.adotech.pi_api_springboot.dto.SolicitacaoAdocaoDto;
 import br.com.adotech.pi_api_springboot.dto.SolicitacaoResgateDto;
 import br.com.adotech.pi_api_springboot.dto.UsuarioDto;
 import br.com.adotech.pi_api_springboot.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +23,7 @@ import java.util.List;
 
 public class SolicitacaoResgateService {
 
+    private final PetRepository petRepository;
     private final SolicitacaoResgateRepository solicitacaoResgateRepository;
     private final UsuarioRepository usuarioRepository;
 
@@ -35,21 +41,70 @@ public class SolicitacaoResgateService {
                 .orElseThrow(() -> new NotFoundException("Solicitação de resgate não encontrada com o ID: " + id));
     }
 
-    // Salvar/criar/cadastrar uma solicitação de resgate no MySQL
-    @Transactional(rollbackFor = Exception.class)
-    public SolicitacaoResgateEntity createSolicitacao(SolicitacaoResgateDto dto) throws NotFoundException {
-        UsuarioEntity solicitante = usuarioRepository.findById(dto.getSolicitanteId())
-                .orElseThrow(()-> new NotFoundException("Solicitante não encontrado com o ID: " + dto.getSolicitanteId()));
+    // cadastro, com status inicial fixo em "PENDENTE"
+   @Transactional
+    public SolicitacaoResgateDto createSolicitacao (SolicitacaoResgateDto dto){
+        SolicitacaoResgateEntity resgate = new SolicitacaoResgateEntity();
 
-        SolicitacaoResgateEntity solicitacao = SolicitacaoResgateEntity.builder()
-                .solicitante(solicitante)
-                .nivelUrgencia(dto.getNivelUrgencia())
-                .pontoReferencia(dto.getPontoReferencia())
-                .descricao(dto.getDescricao())
-                .status(dto.getStatus() != null ? dto.getStatus() : "PENDENTE")
+        UsuarioEntity solicitante = usuarioRepository.findById(dto.getSolicitanteId())
+                .orElseThrow(()-> new RuntimeException("Solicitante não encontrado com o Id: " + dto.getSolicitanteId()));
+
+        resgate.setSolicitante(solicitante);
+        resgate.setNivelUrgencia(dto.getPontoReferencia());
+        resgate.setPontoReferencia(dto.getPontoReferencia());
+        resgate.setDescricao(dto.getDescricao());
+        resgate.setFotoUrl((dto.getFotoUrl()));
+
+        //Status travado no backend ao criar
+        resgate.setStatus("PENDENTE");
+
+        SolicitacaoResgateEntity salva = solicitacaoResgateRepository.save(resgate);
+
+        return SolicitacaoResgateDto.builder()
+                .solicitanteId(salva.getSolicitante() != null ? salva.getSolicitante().getId() : null)
+                .nivelUrgencia(salva.getNivelUrgencia())
+                .pontoReferencia(salva.getPontoReferencia())
+                .descricao(salva.getDescricao())
+                .fotoUrl(salva.getFotoUrl())
+                .status(salva.getStatus())
+                .build();
+   }
+
+   //Conclui o resgate e cria o Pet como "DISPONIVEL"
+    @Transactional
+    public SolicitacaoResgateDto concluirResgateECriarPet(Integer idResgate, String nomeAnimal, String especie, String porte, String idadeAproximada) {
+        // Busca o resgate pelo Id
+        SolicitacaoResgateEntity resgate = solicitacaoResgateRepository.findById(idResgate)
+                .orElseThrow(() -> new RuntimeException("Solicitação de resgate não encontrada com o ID: " + idResgate));
+
+        // Atualiza o status do resgate para CONCLUIDO
+        resgate.setStatus("CONCLUIDO");
+
+        // Regra de negócio: instancia e salva o novo Pet como DISPONIVEL
+        PetEntity novoPet = PetEntity.builder()
+                .nome(nomeAnimal != null ? nomeAnimal : "Pet Resgatado")
+                .especie(especie)
+                .porte(porte)
+                .idadeAproximada(idadeAproximada)
+                .descricao(resgate.getDescricao())
+                .fotoUrl(resgate.getFotoUrl())
+                .status("DISPONIVEL")
                 .build();
 
-        return solicitacaoResgateRepository.save(solicitacao);
+        petRepository.save(novoPet);
+
+        // Salva as alterações da solicitação no banco
+        SolicitacaoResgateEntity resgateAtualizado = solicitacaoResgateRepository.save(resgate);
+
+        // Monta o DTO diretamente usando os atributos da entidade
+        return SolicitacaoResgateDto.builder()
+                .solicitanteId(resgateAtualizado.getSolicitante() != null ? resgateAtualizado.getSolicitante().getId() : null)
+                .nivelUrgencia(resgateAtualizado.getNivelUrgencia())
+                .pontoReferencia(resgate.getPontoReferencia())
+                .descricao(resgateAtualizado.getDescricao())
+                .fotoUrl(resgateAtualizado.getFotoUrl())
+                .status(resgateAtualizado.getStatus())
+                .build();
     }
 
     // Deletar solicitação

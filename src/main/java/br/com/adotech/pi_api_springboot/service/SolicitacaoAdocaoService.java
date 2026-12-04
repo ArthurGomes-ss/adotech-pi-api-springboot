@@ -34,47 +34,67 @@ public class SolicitacaoAdocaoService {
                 .orElseThrow(()-> new NotFoundException("Solicitação de adoção não encontrada com o ID: " + id));
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public SolicitacaoAdocaoEntity createSolicitacao(SolicitacaoAdocaoDto dto) throws NotFoundException {
-        UsuarioEntity usuario = usuarioRepository.findById(dto.getUsuarioId())
-                .orElseThrow(() -> new NotFoundException("Usuário não encontrado com o ID: " + dto.getUsuarioId()));
+    @Transactional
+    // Busca a solicitação pelo Id
+    public SolicitacaoAdocaoDto atualizarStatusAdocao(Integer idSolicitacao, String novoStatus) {
+        SolicitacaoAdocaoEntity solicitacao = solicitacaoAdocaoRepository.findById(idSolicitacao)
+                .orElseThrow(() -> new RuntimeException("Solicitação não encontrada com o ID: " + idSolicitacao));
 
-        PetEntity pet = petRepository.findById(dto.getPetId())
-                .orElseThrow(() -> new NotFoundException("Pet não encontrado com o ID: " + dto.getPetId()));
+        // Atualiza o status da solicitação
+        solicitacao.setStatus(novoStatus);
 
-        SolicitacaoAdocaoEntity solicitacaoAdocao = SolicitacaoAdocaoEntity.builder()
-                .usuario(usuario)
-                .pet(pet)
-                .status(dto.getStatus() != null ? dto.getStatus() : "PENDENTE")
-                .observacoes(dto.getObservacoes())
+        // Regra de negócio: se for APROVADO, altera o status do pet para adotado
+        if ("APROVADO".equalsIgnoreCase(novoStatus)){
+            PetEntity pet = solicitacao.getPet();
+            if (pet != null) {
+                pet.setStatus("ADOTADO");
+                petRepository.save(pet); // salva no BD (mySQL)
+            }
+        }
+
+        SolicitacaoAdocaoEntity atualizada = solicitacaoAdocaoRepository.save(solicitacao);
+        // Retorna montando o DTO direto no return
+        return SolicitacaoAdocaoDto.builder()
+                .petId(atualizada.getPet() != null ? atualizada.getPet().getId() : null)
+                .usuarioId(atualizada.getUsuario() != null ? atualizada.getUsuario().getId() : null)
+                .observacoes(atualizada.getObservacoes())
+                .status(atualizada.getStatus())
                 .build();
-
-        return solicitacaoAdocaoRepository.save(solicitacaoAdocao);
     }
 
-    @Transactional(rollbackFor = Exception.class)
-    public SolicitacaoAdocaoEntity atualizarSolicitacao(SolicitacaoAdocaoDto dto, Integer id) throws NotFoundException{
-       SolicitacaoAdocaoEntity solicitacaoExistente = findById(id);
+    @Transactional
+    public SolicitacaoAdocaoDto criarSolicitacao(SolicitacaoAdocaoDto dto)  {
+        SolicitacaoAdocaoEntity solicitacao = new SolicitacaoAdocaoEntity();
 
-       if (dto.getUsuarioId() != null){
-           UsuarioEntity usuario = usuarioRepository.findById(dto.getUsuarioId())
-                   .orElseThrow(()-> new NotFoundException("Usuário não encontrado com o ID: " + dto.getUsuarioId()));
-           solicitacaoExistente.setUsuario(usuario);
-       }
+        // Busca o pet e guarda numa variável
+        PetEntity pet = petRepository.findById(dto.getPetId())
+                .orElseThrow(()-> new RuntimeException("Pet não encontrado com o Id: " + dto.getPetId()));
 
-        if (dto.getPetId() != null){
-            PetEntity pet = petRepository.findById(dto.getPetId())
-                    .orElseThrow(()-> new NotFoundException("Pet não encontrado com o ID: " + dto.getPetId()));
-            solicitacaoExistente.setPet(pet);
+        // "Trava" se o pet já foi adotado, interrompendo e enviando mensagem de erro
+        if ("ADOTADO".equalsIgnoreCase(pet.getStatus())){
+            throw new RuntimeException("Este pet já foi adotado e não aceita novas solicitações.");
         }
 
-        if (dto.getStatus() != null){
-            solicitacaoExistente.setStatus(dto.getStatus());
-        }
+        // Busca o usuário
+        UsuarioEntity usuario = usuarioRepository.findById(dto.getUsuarioId())
+                .orElseThrow(()-> new RuntimeException("Usuário não encontrado com o Id: " + dto.getUsuarioId()));
 
-        solicitacaoExistente.setObservacoes(dto.getObservacoes());
+        // Associa as entidades e o status inicial
+        solicitacao.setPet(pet);
+        solicitacao.setUsuario(usuario);
+        solicitacao.setObservacoes(dto.getObservacoes());
+        solicitacao.setStatus("EM_ANALISE");
 
-        return solicitacaoAdocaoRepository.save(solicitacaoExistente);
+        // Salva no bd
+        SolicitacaoAdocaoEntity salva = solicitacaoAdocaoRepository.save(solicitacao);
+
+        // Retorna o DTO
+        return SolicitacaoAdocaoDto.builder()
+                .petId(salva.getPet().getId())
+                .usuarioId(salva.getUsuario().getId())
+                .observacoes(salva.getObservacoes())
+                .status(salva.getStatus())
+                .build();
     }
 
     @Transactional(rollbackFor = Exception.class)

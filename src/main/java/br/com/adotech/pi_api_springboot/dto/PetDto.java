@@ -1,5 +1,6 @@
 package br.com.adotech.pi_api_springboot.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -11,6 +12,9 @@ import lombok.*;
 @Builder
 
 public class PetDto {
+
+    @Schema(accessMode = Schema.AccessMode.READ_ONLY)
+    private Integer id;
 
     @NotBlank(message = "O nome do pet é obrigatório")
     private String nome;

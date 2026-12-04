@@ -30,6 +30,28 @@ public class PetService {
                 .orElseThrow(() -> new NotFoundException("Pet não é encontrado com o ID: " + id));
     }
 
+    public List<PetDto> listarPetsDisponiveis() {
+        List<PetEntity> petsDisponiveis = petRepository.findByStatus("DISPONIVEL");
+
+        List<PetDto> dtos = new ArrayList<>();
+
+        for (PetEntity pet : petsDisponiveis){
+            PetDto dto = PetDto.builder()
+                    .id(pet.getId())
+                    .nome(pet.getNome())
+                    .especie(pet.getEspecie())
+                    .porte(pet.getPorte())
+                    .idadeAproximada(pet.getIdadeAproximada())
+                    .descricao(pet.getDescricao())
+                    .status(pet.getStatus())
+                    .build();
+
+            dtos.add(dto);
+        }
+
+        return dtos;
+    }
+
     // Salvar um novo pet no MySQL
     @Transactional(rollbackFor = Exception.class)
     public PetEntity createPet(PetDto dto) {

@@ -8,6 +8,7 @@ import br.com.adotech.pi_api_springboot.service.PetService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,6 +30,11 @@ public class PetController {
         @ResponseStatus(HttpStatus.OK)
         public PetEntity findBYId(@PathVariable Integer id) throws NotFoundException {
                 return petService.findById(id);
+        }
+
+        @GetMapping("/disponiveis")
+        public ResponseEntity<List<PetDto>> listarDisponiveis(){
+                return ResponseEntity.ok(petService.listarPetsDisponiveis());
         }
 
         @PostMapping

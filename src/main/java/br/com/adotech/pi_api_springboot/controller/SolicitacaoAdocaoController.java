@@ -2,11 +2,13 @@ package br.com.adotech.pi_api_springboot.controller;
 
 import br.com.adotech.pi_api_springboot.database.model.SolicitacaoAdocaoEntity;
 import br.com.adotech.pi_api_springboot.dto.SolicitacaoAdocaoDto;
+import br.com.adotech.pi_api_springboot.dto.SolicitacaoResgateDto;
 import br.com.adotech.pi_api_springboot.exception.NotFoundException;
 import br.com.adotech.pi_api_springboot.service.SolicitacaoAdocaoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -31,15 +33,19 @@ public class SolicitacaoAdocaoController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public SolicitacaoAdocaoEntity createSolicitacao(@RequestBody SolicitacaoAdocaoDto dto) throws NotFoundException {
-        return solicitacaoAdocaoService.createSolicitacao(dto);
+    public ResponseEntity<SolicitacaoAdocaoDto> criarsolicitacao(@RequestBody SolicitacaoAdocaoDto dto) {
+         SolicitacaoAdocaoDto criada = solicitacaoAdocaoService.criarSolicitacao(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(criada);
     }
+
 
     @PutMapping("/{id}")
     @ResponseStatus(HttpStatus.OK)
-    public SolicitacaoAdocaoEntity updateSolicitacao(@PathVariable Integer id, @Valid @RequestBody SolicitacaoAdocaoDto dto) throws NotFoundException {
-        return solicitacaoAdocaoService.atualizarSolicitacao(dto, id);
+    public ResponseEntity<SolicitacaoAdocaoDto> atualizarSolicitacao(
+            @PathVariable Integer id,
+            @RequestParam String status){
+        SolicitacaoAdocaoDto atualizada = solicitacaoAdocaoService.atualizarStatusAdocao(id, status);
+        return ResponseEntity.ok(atualizada);
     }
 
     @DeleteMapping("/{id}")
