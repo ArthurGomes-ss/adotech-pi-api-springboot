@@ -10,3 +10,9 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+api:
+  security:
+    jwt:
+      secret: "SuaChaveSecretaSuperSeguraComMaisDe32CaracteresAdoTech2026!"
+      expiration: 86400000
